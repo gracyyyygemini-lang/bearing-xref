@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>轴承型号对照 Bearing Cross-Reference</title>
+<meta name="claude:search" content="Bearing cross-reference lookup for SKF, NSK and NTN rolling bearings. Type a part number or enter bore, outside diameter and width to see the equivalent number at each brand, with suffix meanings and load ratings. Covers deep groove, angular contact, self-aligning, cylindrical, tapered, spherical and thrust bearings. Chinese and English. Also called a bearing interchange or 轴承型号对照 tool.">
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1b2430; --mute:#667085; --line:#e2e5ea; --accent:#0b5cad; --ok:#1a7f4b; --warn:#b25e09; --okbg:#e7f5ed; --warnbg:#fdf1e0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:980px; margin:0 auto; padding:24px 16px 48px; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  h1 { font-size:22px; margin:0 0 2px; }
+  .sub { color:var(--mute); margin:0 0 18px; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 14px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--mute); }
+  input { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; color:var(--ink); background:#fff; }
+  #part { width:260px; font-size:17px; }
+  .dim { width:110px; }
+  .eg { color:var(--mute); font-size:13px; margin-top:8px; }
+  .eg a { color:var(--accent); cursor:pointer; margin-right:10px; text-decoration:underline; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .brand { font-size:13px; font-weight:700; letter-spacing:.06em; color:var(--mute); }
+  .desig { font:600 24px/1.3 ui-monospace,Consolas,monospace; margin:4px 0 8px; word-break:break-all; }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; }
+  .ok { background:var(--okbg); color:var(--ok); } .warn { background:var(--warnbg); color:var(--warn); }
+  .notes { margin:10px 0 0; padding-left:18px; font-size:13px; color:var(--warn); }
+  .load { font-size:13px; margin-top:10px; }
+  .more { font-size:13px; color:var(--mute); margin-top:10px; line-height:1.7; } .more .mono { color:var(--ink); }
+  .src { font-size:12px; color:var(--mute); margin-top:8px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--mute); font-weight:600; font-size:13px; }
+  tr.pick { cursor:pointer; } tr.pick:hover { background:#f0f5fb; }
+  .mono { font-family:ui-monospace,Consolas,monospace; }
+  .msg { color:var(--warn); }
+  footer { color:var(--mute); font-size:12.5px; margin-top:20px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 data-t="title"></h1>
+      <p class="sub" data-t="sub"></p>
+    </div>
+    <button id="lang"></button>
+  </header>
+
+  <section class="panel">
+    <h2 data-t="byPart"></h2>
+    <form class="row" id="fPart">
+      <input id="part" autocomplete="off" spellcheck="false" placeholder="6205-2RS1/C3">
+      <button class="primary" data-t="go"></button>
+    </form>
+    <div class="eg"><span data-t="try"></span>
+      <a>6205-2RS1/C3</a><a>6204DDU</a><a>6306LLBC3</a><a>61905-2RS1</a><a>6208ZZNR</a><a>7205 BECBP</a><a>7208 BEA T85 SU CNB</a><a>NU 205 ECP/C3</a><a>22212 EK/C3</a><a>HR 30305 DJ</a></div>
+  </section>
+
+  <section class="panel">
+    <h2 data-t="bySize"></h2>
+    <form class="row" id="fSize">
+      <label><span data-t="id"></span><input class="dim" id="d" inputmode="decimal"></label>
+      <label><span data-t="od"></span><input class="dim" id="D" inputmode="decimal"></label>
+      <label><span data-t="w"></span><input class="dim" id="B" inputmode="decimal"></label>
+      <button class="primary" data-t="go"></button>
+    </form>
+  </section>
+
+  <div id="out"></div>
+
+  <footer data-t="foot"></footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+const DATA = window.BEARINGS.map(([brand, base, d, D, B, variants, page, C, C0, type, sub]) => ({ brand, base, d, D, B, variants, page, C, C0, type, sub }));
+const DG = DATA.filter((e) => e.type === 'dgbb');
+const BRANDS = ['SKF', 'NSK', 'NTN'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- text ---------- */
+const T = {
+  zh: {
+    title: '轴承型号对照', sub: 'SKF / NSK / NTN · 按内径、外径、宽度对照，并翻译后缀',
+    byPart: '按型号查', bySize: '按尺寸查 (mm)', go: '查询', try: '试试：', id: '内径 d', od: '外径 D', w: '宽度 / 高度 B',
+    lang: 'English', size: '尺寸', decoded: '后缀含义', looks: '写法像', feature: '项目', meaning: '含义',
+    closure: '密封 / 防尘盖', snap: '止动环', clearance: '游隙', cage: '保持架', other: '未翻译',
+    listed: '目录中有此规格', notListed: '目录表中没有列出这个组合', noSize: '此品牌目录表中没有这个尺寸',
+    type: '类型', sameSize: '尺寸相同', otherRing: '尺寸相同，但目录表列的是其它挡边型式（NU/NJ/NUP/N）', also: '目录中还列出：', angle: '接触角 {a}°',
+    otherNote: '这种类型暂时只按尺寸对照，后缀还没有翻译。上面是各目录中列出的型号，后缀（保持架、游隙、内部设计等）请人工核对。',
+    types: { dgbb: '深沟球轴承', acbb: '角接触球轴承', sabb: '调心球轴承', crb: '圆柱滚子轴承', trb: '圆锥滚子轴承', srb: '调心滚子轴承', thr: '推力球轴承' },
+    boreRow: '内孔', grooveRow: '外圈油槽和油孔', ftBoreName: { '': '圆柱孔', K: '圆锥孔 1:12', K30: '圆锥孔 1:30' }, ftGroove: ['没有', '有', '未注明'],
+    ftStdCage: '此品牌目录只列出标准保持架的型号，保持架材料请确认。', ftNoCage: '此品牌目录表中这个尺寸没有{c}保持架的型号；上面显示的是目录中列出的型号。',
+    ftBore: '圆锥孔（K）型号是按规则加上的，请对照目录确认。', ftVA: 'SKF 的 VA405 / VA406 振动机械用轴承自带游隙规定，请确认。',
+    ftNote: '这里按保持架种类从各目录列出的型号中挑选，再加上内孔和游隙代号。内部设计（E、EA、EC 等）各家不同，载荷也不同，请核对。',
+    inCat: '目录中列出：', angleRow: '接触角', design: '加强型内部设计', matchRow: '通用配对', arrRow: '配对方式', brandCode: '品牌自己的代号', yn: ['否', '是'],
+    acSealName: { '': '开式', N: '两面非接触式密封', C: '两面接触式密封' },
+    acMatchName: { '': '不是通用配对（单个使用）', U: '通用配对（游隙等级未说明）', CA: '通用配对，轴向游隙小于普通', CB: '通用配对，普通轴向游隙', CC: '通用配对，轴向游隙大于普通', GA: '通用配对，轻预紧', GB: '通用配对，中预紧', GC: '通用配对，重预紧' },
+    acCage: { std: '未注明（该品牌的标准保持架）', P: '塑料（聚酰胺）', B: '黄铜实体', S: '钢板冲压', Y: '黄铜冲压', K: '特种树脂（PEEK / PPS）', F: '钢制实体' },
+    acArr: { '': '无', DB: '背对背', DF: '面对面', DT: '串联' },
+    acNoAngle: '此品牌在这本目录里没有 {a}° 接触角的单列角接触球轴承，不能直接替换。',
+    acNotInTable: '此品牌目录表中没有这个尺寸的 {a}° 型号。',
+    acSeal: 'SKF 这类轴承只列出非接触式密封 -2RZ。', acSealNone: '此品牌目录表没有列出带密封的型号，请向厂家确认。',
+    acU: '原型号只说明是通用配对，没有说明游隙；这里按普通游隙 CB 给出，请确认。',
+    acMatch: '通用配对的游隙 / 预紧代号各家不同，请向厂家确认具体等级。',
+    acCageNear: '此品牌没有完全相同的保持架，这里给的是最接近的。', acNtnResin: 'NTN 目录中 72 / 73 系列标准型没有树脂保持架，请确认。',
+    trAng: { N: '普通接触角', M: '中等接触角', S: '大接触角' },
+    trNoAngle: '此品牌目录表中没有这个尺寸的{a}型号。',
+    trNote: '同一基本型号各家外形尺寸相同。不同品牌的内圈组件和外圈不要混装，除非双方都注明可互换。',
+    trTok: { HR: 'NSK：高承载设计', '4T-': 'NTN：渗碳钢（此项来自一般行业资料，未在目录中核对）', 'ET-': 'NTN：ECO-Top 系列（未在目录中核对）', J: 'NSK：内圈组件和外圈符合 ISO，可互换；SKF：ABMA 公制系列', J2: 'SKF：钢板冲压保持架（未在目录中核对）', Q: 'SKF：优化的接触几何和表面（未在目录中核对）', X: '外形尺寸改为符合 ISO', B: 'SKF：大接触角', D: 'NSK / NTN：大接触角', C: 'NSK / NTN：中等接触角', U: 'NTN：国际互换组件（未在目录中核对）', R: 'SKF：外圈带挡边', CL7C: 'SKF：高性能设计', CL7A: 'SKF：小齿轮轴承，已被 CL7C 取代' },
+    page: '目录 PDF 第 {p} 页', load: '额定载荷：动 C {c} kN · 静 C0 {c0} kN', lower: '比最高的低 {n}%', notFound: '在三本目录的深沟球轴承表里没有找到 “{b}”。可以改用尺寸查询。',
+    badInput: '看不出基础型号。请输入类似 6205ZZ、7205B、NU205、30205、22212 的型号。', needDim: '请至少填一个尺寸。',
+    noMatch: '没有找到符合的尺寸。', results: '{n} 个尺寸', click: '点一行看各品牌写法',
+    cl: { O: '开式（无盖）', '1Z': '单面铁盖（防尘盖）', '2Z': '两面铁盖（防尘盖）', '1C': '单面接触式橡胶密封', '2C': '两面接触式橡胶密封', '1N': '单面非接触式橡胶密封', '2N': '两面非接触式橡胶密封', '1L': '单面低摩擦密封', '2L': '两面低摩擦密封' },
+    sn: { '': '无', N: '外圈有止动槽', NR: '外圈有止动槽并带止动环' },
+    cr: { CN: '普通游隙（不标就是普通）', C2: '小于普通', C3: '大于普通', C4: '大于 C3', C5: '大于 C4', CM: '电机用游隙' },
+    cg: { S: '钢板冲压（标准）', B: '黄铜实体保持架', P: '塑料（尼龙）保持架' },
+    nLow: '低摩擦密封各家设计不同，此代号只是最接近的，请向厂家确认。',
+    nLowNone: '此品牌目录没有列出低摩擦密封；最接近的是非接触式（{a}）或接触式（{b}）。',
+    nCage: '保持架是否有货因尺寸而异，请向厂家确认。',
+    nOnlyBrass: 'SKF 目录中这个尺寸只列出黄铜保持架的版本。',
+    nCM: 'SKF 没有 CM 代号。电机用请向 SKF 确认，一般用普通游隙。',
+    nOther: '“{x}” 是品牌自己的代号，没有翻译，请人工核对。',
+    nSingle: '目录表只列两面型；单面型一般可订，请确认。',
+    foot: '数据来自 SKF、NSK、NTN 的产品目录 PDF。结果只作参考：下单前请核对厂家最新目录，特别是密封、游隙、保持架、精度和润滑脂。包含深沟球、角接触球、调心球、圆柱滚子、圆锥滚子、调心滚子和推力球轴承；推力球轴承只按尺寸对照，其余类型有后缀翻译。',
+  },
+  en: {
+    title: 'Bearing Cross-Reference', sub: 'SKF / NSK / NTN · matched by ID, OD and width, with suffix translation',
+    byPart: 'Search by part number', bySize: 'Search by size (mm)', go: 'Search', try: 'Try: ', id: 'Bore d', od: 'Outside D', w: 'Width / height B',
+    lang: '中文', size: 'Size', decoded: 'What the suffix means', looks: 'Looks like', feature: 'Item', meaning: 'Meaning',
+    closure: 'Seal / shield', snap: 'Snap ring', clearance: 'Clearance', cage: 'Cage', other: 'Not translated',
+    listed: 'Listed in catalogue', notListed: 'This combination is not listed in the catalogue table', noSize: 'This size is not in this brand\'s catalogue table',
+    type: 'Type', sameSize: 'Same size', otherRing: 'Same size, but the table lists another ring type (NU/NJ/NUP/N)', also: 'Also listed:', angle: 'contact angle {a}°',
+    otherNote: 'This type is matched by size only for now; suffixes are not translated. The numbers above are the ones listed in each catalogue. Check the suffix (cage, clearance, internal design) by hand.',
+    types: { dgbb: 'Deep groove ball', acbb: 'Angular contact ball', sabb: 'Self-aligning ball', crb: 'Cylindrical roller', trb: 'Tapered roller', srb: 'Spherical roller', thr: 'Thrust ball' },
+    boreRow: 'Bore', grooveRow: 'Outer ring groove and oil holes', ftBoreName: { '': 'Cylindrical', K: 'Tapered 1:12', K30: 'Tapered 1:30' }, ftGroove: ['No', 'Yes', 'Not stated'],
+    ftStdCage: 'This catalogue lists only the standard cage for this brand. Confirm the cage material.', ftNoCage: 'This brand\'s table has no {c} cage version of this size; the number shown is one the catalogue does list.',
+    ftBore: 'The tapered bore (K) number is built by rule. Check it against the catalogue.', ftVA: 'SKF VA405 / VA406 bearings for vibrating machines have their own clearance rule. Confirm.',
+    ftNote: 'The number is picked from each catalogue\'s list by cage type, then the bore and clearance codes are added. Internal designs (E, EA, EC) differ by brand and so do load ratings. Check them.',
+    inCat: 'Listed in catalogue:', angleRow: 'Contact angle', design: 'Reinforced internal design', matchRow: 'Universal matching', arrRow: 'Arrangement', brandCode: 'Brand-specific code', yn: ['No', 'Yes'],
+    acSealName: { '': 'Open', N: 'Non-contact seals, both sides', C: 'Contact seals, both sides' },
+    acMatchName: { '': 'Not for universal matching (single use)', U: 'Universal matching (clearance class not stated)', CA: 'Universal matching, axial clearance smaller than Normal', CB: 'Universal matching, Normal axial clearance', CC: 'Universal matching, axial clearance greater than Normal', GA: 'Universal matching, light preload', GB: 'Universal matching, moderate preload', GC: 'Universal matching, heavy preload' },
+    acCage: { std: 'Not stated (the brand\'s standard cage)', P: 'Polyamide (plastic)', B: 'Machined brass', S: 'Pressed steel', Y: 'Stamped brass', K: 'Special resin (PEEK / PPS)', F: 'Machined steel' },
+    acArr: { '': 'None', DB: 'Back-to-back', DF: 'Face-to-face', DT: 'Tandem' },
+    acNoAngle: 'This catalogue has no single row angular contact ball bearing with a {a}° contact angle from this brand, so there is no direct replacement.',
+    acNotInTable: 'This brand\'s table has no {a}° bearing of this size.',
+    acSeal: 'SKF lists only the non-contact seal -2RZ for this type.', acSealNone: 'This brand\'s table lists no sealed version. Confirm with the maker.',
+    acU: 'The original number says universal matching but not the clearance; CB (Normal) is assumed here. Confirm.',
+    acMatch: 'Clearance and preload codes for universal matching differ by brand. Confirm the exact class with the maker.',
+    acCageNear: 'This brand has no identical cage; the closest one is given.', acNtnResin: 'The NTN catalogue shows no resin cage for standard 72 / 73 series. Confirm.',
+    trAng: { N: 'Normal contact angle', M: 'Medium contact angle', S: 'Steep contact angle' },
+    trNoAngle: 'This brand\'s table has no bearing of this size with a {a}.',
+    trNote: 'The same basic number has the same boundary dimensions at every brand. Do not mix the inner ring assembly and outer ring of different brands unless both are marked interchangeable.',
+    trTok: { HR: 'NSK: high load capacity design', '4T-': 'NTN: case-hardened steel (from general trade knowledge, not checked in the catalogue)', 'ET-': 'NTN: ECO-Top series (not checked in the catalogue)', J: 'NSK: inner ring assembly and outer ring follow ISO and are interchangeable; SKF: ABMA metric series', J2: 'SKF: stamped steel cage (not checked in the catalogue)', Q: 'SKF: optimized contact geometry and surface (not checked in the catalogue)', X: 'Boundary dimensions changed to conform to ISO', B: 'SKF: steep contact angle', D: 'NSK / NTN: steep contact angle', C: 'NSK / NTN: medium contact angle', U: 'NTN: internationally interchangeable subunit (not checked in the catalogue)', R: 'SKF: flanged outer ring', CL7C: 'SKF: high-performance design', CL7A: 'SKF: pinion bearing, superseded by CL7C' },
+    page: 'Catalogue PDF page {p}', load: 'Load rating: dynamic C {c} kN · static C0 {c0} kN', lower: '{n}% below the highest', notFound: '"{b}" was not found in the deep groove tables of the three catalogues. Try a size search.',
+    badInput: 'No basic number found. Enter something like 6205ZZ, 7205B, NU205, 30205 or 22212.', needDim: 'Enter at least one dimension.',
+    noMatch: 'No matching size found.', results: '{n} sizes', click: 'Click a row to see each brand\'s number',
+    cl: { O: 'Open', '1Z': 'Metal shield, one side', '2Z': 'Metal shields, both sides', '1C': 'Contact rubber seal, one side', '2C': 'Contact rubber seals, both sides', '1N': 'Non-contact rubber seal, one side', '2N': 'Non-contact rubber seals, both sides', '1L': 'Low-friction seal, one side', '2L': 'Low-friction seals, both sides' },
+    sn: { '': 'None', N: 'Snap ring groove', NR: 'Snap ring groove with snap ring' },
+    cr: { CN: 'Normal (unmarked means Normal)', C2: 'Smaller than Normal', C3: 'Greater than Normal', C4: 'Greater than C3', C5: 'Greater than C4', CM: 'Electric motor clearance' },
+    cg: { S: 'Pressed steel (standard)', B: 'Machined brass', P: 'Polyamide (plastic)' },
+    nLow: 'Low-friction seal designs differ by brand. This code is the closest one; confirm with the maker.',
+    nLowNone: 'This catalogue lists no low-friction seal; the closest are non-contact ({a}) or contact ({b}).',
+    nCage: 'Cage availability depends on size. Confirm with the maker.',
+    nOnlyBrass: 'The SKF catalogue lists this size with a brass cage only.',
+    nCM: 'SKF has no CM code. Confirm with SKF for motor use; Normal clearance is the usual choice.',
+    nOther: '"{x}" is a brand-specific code and was not translated. Check it by hand.',
+    nSingle: 'The table lists the two-side version only; the one-side version is normally available. Confirm.',
+    foot: 'Data comes from the SKF, NSK and NTN catalogue PDFs. Results are a reference only: check the maker\'s current catalogue before ordering, especially seal, clearance, cage, precision and grease. Covers deep groove, angular contact, self-aligning, cylindrical roller, tapered roller, spherical roller and thrust ball bearings; thrust ball bearings are matched by size only; the other types have suffix translation.',
+  },
+};
+let lang = 'zh';
+const t = (k, v) => { let s = T[lang][k]; for (const x in v || {}) s = s.replace('{' + x + '}', v[x]); return s; };
+
+/* ---------- suffix rules ---------- */
+// [token, feature, value, brand hint]  — longest tokens first
+const TOK = [
+  ['2RS1', 'cl', '2C', 'SKF'], ['2RSH', 'cl', '2C', 'SKF'], ['2RS2', 'cl', '2C', 'SKF'], ['2RSR', 'cl', '2C'], ['2RSL', 'cl', '2L', 'SKF'],
+  ['2RS', 'cl', '2C'], ['2RZ', 'cl', '2N', 'SKF'], ['2Z', 'cl', '2Z', 'SKF'],
+  ['DDU', 'cl', '2C', 'NSK'], ['DDW', 'cl', '2L', 'NSK'], ['DD', 'cl', '2C', 'NSK'], ['DU', 'cl', '1C', 'NSK'], ['DW', 'cl', '1L', 'NSK'], ['VV', 'cl', '2N', 'NSK'],
+  ['LLU', 'cl', '2C', 'NTN'], ['LLB', 'cl', '2N', 'NTN'], ['LLF', 'cl', '2N', 'NTN'], ['LLH', 'cl', '2L', 'NTN'],
+  ['LU', 'cl', '1C', 'NTN'], ['LB', 'cl', '1N', 'NTN'], ['LH', 'cl', '1L', 'NTN'],
+  ['ZZS', 'cl', '2Z', 'NSK'], ['ZZ', 'cl', '2Z'], ['ZS', 'cl', '1Z', 'NSK'],
+  ['RS1', 'cl', '1C', 'SKF'], ['RSH', 'cl', '1C', 'SKF'], ['RSR', 'cl', '1C'], ['RSL', 'cl', '1L', 'SKF'], ['RS', 'cl', '1C'], ['RZ', 'cl', '1N', 'SKF'],
+  ['NR', 'snap', 'NR'],
+  ['C2', 'cr', 'C2'], ['C3', 'cr', 'C3'], ['C4', 'cr', 'C4'], ['C5', 'cr', 'C5'], ['CN', 'cr', 'CN'], ['CM', 'cr', 'CM'],
+  ['TN9', 'cage', 'P', 'SKF'], ['T1X', 'cage', 'P', 'NSK'], ['T2', 'cage', 'P', 'NTN'], ['L1', 'cage', 'B', 'NTN'],
+  ['MA', 'cage', 'B', 'SKF'], ['MB', 'cage', 'B', 'SKF'], ['JRX', 'other', 'JRX', 'NTN'], ['JR', 'other', 'JR', 'NTN'],
+  ['M', 'cage', 'B'], ['Z', 'cl', '1Z'], ['V', 'cl', '1N', 'NSK'], ['N', 'snap', 'N'], ['J', 'cage', 'S'], ['D', 'cl', '1C', 'NSK'],
+];
+const BASE = /^(W?(?:6\d{1,3}\/\d+(?:\.\d+)?|16\d{3}|6\d{2,4}))(.*)$/;
+
+function parse(input) {
+  const s = input.toUpperCase().replace(/[\s*]/g, '').replace(',', '.');
+  const m = s.match(BASE);
+  if (!m) return null;
+  const f = { base: m[1], cl: 'O', snap: '', cr: 'CN', cage: 'S', other: [], hints: {} };
+  let rest = m[2].replace(/[-\/.]/g, '');
+  let unk = '';
+  while (rest) {
+    const tk = TOK.find((x) => rest.startsWith(x[0]));
+    if (!tk) { unk += rest[0]; rest = rest.slice(1); continue; }
+    if (unk) { f.other.push(unk); unk = ''; }
+    if (tk[1] === 'other') f.other.push(tk[2]); else f[tk[1]] = tk[2];
+    if (tk[3]) f.hints[tk[3]] = (f.hints[tk[3]] || 0) + 1;
+    rest = rest.slice(tk[0].length);
+  }
+  if (unk) f.other.push(unk);
+  if (/^61[789]/.test(f.base)) f.hints.SKF = (f.hints.SKF || 0) + 1;
+  f.guess = Object.keys(f.hints).sort((a, b) => f.hints[b] - f.hints[a])[0] || '';
+  return f;
+}
+
+// 61804 (SKF style) <-> 6804 (NSK / NTN style)
+function aliases(base) {
+  const a = [base];
+  if (base[0] === 'W') a.push(base.slice(1));
+  let m = base.match(/^61([789].*)$/); if (m) a.push('6' + m[1]);
+  m = base.match(/^6([789]\d\d|[789]\/.*)$/); if (m) a.push('61' + m[1]);
+  return a;
+}
+// Some small bearings are wider with shields than open, so the closure decides the size.
+const supports = (e, f) => (f.cl === 'O' ? e.variants.includes('') : e.variants.some((v) => v && !/^(N|NR|M|MA|MB|ETN9|JR|JRX|N1.*)$/.test(v)));
+const pick = (list, f) => list.find((e) => supports(e, f)) || list[0] || null;
+function findSize(base, f) {
+  const a = aliases(base);
+  return pick(DG.filter((x) => a.includes(x.base)), f);
+}
+
+function encode(brand, e, f) {
+  const notes = [];
+  const has = (v) => e.variants.includes(v);
+  let code = '', listed = true, cageKnown = false;
+  const side = f.cl[0], kind = f.cl[1];
+  if (brand === 'SKF') {
+    let c = '';
+    if (kind === 'Z') c = side === '2' ? '-2Z' : '-Z';
+    if (kind === 'C') { const sfx = has('-2RSH') ? 'RSH' : 'RS1'; c = (side === '2' ? '-2' : '-') + sfx; }
+    if (kind === 'N') c = side === '2' ? '-2RZ' : '-RZ';
+    if (kind === 'L') {
+      c = side === '2' ? '-2RSL' : '-RSL';
+      if (has(c)) notes.push(t('nLow')); else notes.push(t('nLowNone', { a: '-2RZ', b: has('-2RSH') ? '-2RSH' : '-2RS1' }));
+    }
+    if (c && !has(c)) listed = false;
+    // SKF lists cage variants per size, so check them against the table
+    let cage = '';
+    if (f.cage !== 'S') {
+      const opts = f.cage === 'B' ? ['M', 'MA', 'MB'] : ['TN9', 'ETN9'];
+      const hit = opts.find(has);
+      cage = ' ' + (hit || opts[0]);
+      if (hit && !c && !f.snap) cageKnown = true; else listed = false;
+    }
+    if (!c && !f.snap && f.cage === 'S' && !has('')) {
+      const hit = ['M', 'MA', 'MB'].find(has);
+      if (hit) { cage = ' ' + hit; notes.push(t('nOnlyBrass')); } else listed = false;
+    }
+    const snap = f.snap ? (c ? f.snap : ' ' + f.snap) : '';
+    let cr = f.cr === 'CN' ? '' : '/' + f.cr;
+    if (f.cr === 'CM') { cr = ''; notes.push(t('nCM')); }
+    code = e.base + c + snap + cage + cr;
+  } else {
+    const map = brand === 'NSK'
+      ? { Z: ['Z', 'ZZ'], C: has('DD') && !has('DDU') ? ['D', 'DD'] : ['DU', 'DDU'], N: ['V', 'VV'], L: ['DW', 'DDW'] }
+      : { Z: ['Z', 'ZZ'], C: ['LU', 'LLU'], N: has('LLF') && !has('LLB') ? ['LF', 'LLF'] : ['LB', 'LLB'], L: ['LH', 'LLH'] };
+    let c = '';
+    if (kind !== 'O' && f.cl !== 'O') {
+      const pair = map[kind];
+      c = side === '2' ? pair[1] : pair[0];
+      const two = pair[1] === 'ZZ' && has('ZZS') ? true : has(pair[1]);
+      if (!two) listed = false; else if (side === '1') notes.push(t('nSingle'));
+      if (kind === 'L') {
+        if (two) notes.push(t('nLow'));
+        else notes.push(t('nLowNone', { a: map.N[1], b: map.C[1] }));
+      }
+    }
+    if (f.snap && !has(f.snap)) listed = false;
+    const cage = brand === 'NSK' ? (f.cage === 'B' ? 'M' : f.cage === 'P' ? 'T1X' : '') : (f.cage === 'B' ? 'L1' : f.cage === 'P' ? 'T2' : '');
+    const cr = f.cr === 'CN' ? '' : f.cr;
+    code = brand === 'NSK' ? e.base + c + f.snap + cage + cr : e.base + cage + c + f.snap + cr;
+  }
+  if (f.cage !== 'S' && !cageKnown) notes.push(t('nCage'));
+  for (const x of f.other) notes.push(t('nOther', { x }));
+  return { code, listed, notes };
+}
+
+/* ---------- render ---------- */
+let last = null;
+function showPart(input) {
+  const o = parseOther(input);
+  if (o) return route(o);
+  last = () => showPart(input);
+  const f = parse(input);
+  if (!f) return void ($('out').innerHTML = `<div class="panel msg">${esc(t('badInput'))}</div>`);
+  const ref = findSize(f.base, f);
+  if (!ref) return void ($('out').innerHTML = `<div class="panel msg">${esc(t('notFound', { b: f.base }))}</div>`);
+  const same = DG.filter((x) => x.d === ref.d && x.D === ref.D && x.B === ref.B);
+  const maxC = Math.max(0, ...same.map((x) => x.C || 0));
+  const cards = BRANDS.map((b) => {
+    const e = pick(same.filter((x) => x.brand === b), f);
+    if (!e) return `<div class="card"><div class="brand">${b}</div><div class="desig">—</div><span class="badge warn">${esc(t('noSize'))}</span></div>`;
+    const r = encode(b, e, f);
+    return `<div class="card"><div class="brand">${b}</div><div class="desig">${esc(r.code)}</div>
+      <span class="badge ${r.listed ? 'ok' : 'warn'}">${esc(t(r.listed ? 'listed' : 'notListed'))}</span>
+      ${r.notes.length ? `<ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      ${e.C ? `<div class="load">${esc(t('load', { c: e.C, c0: e.C0 }))}${e.C < maxC * 0.85 ? ` <span class="badge warn">${esc(t('lower', { n: Math.round((1 - e.C / maxC) * 100) }))}</span>` : ''}</div>` : ''}
+      <div class="src">${esc(t('page', { p: e.page }))}</div></div>`;
+  }).join('');
+  const L = T[lang];
+  const rows = [[t('closure'), L.cl[f.cl]], [t('snap'), L.sn[f.snap]], [t('clearance'), L.cr[f.cr]], [t('cage'), L.cg[f.cage]]];
+  if (f.other.length) rows.push([t('other'), f.other.join(', ')]);
+  $('out').innerHTML = `<div class="panel"><h2>${esc(t('size'))}: <span class="mono">${ref.d} × ${ref.D} × ${ref.B} mm</span>
+      ${f.guess ? ` · ${esc(t('looks'))} ${f.guess}` : ''}</h2><div class="cards">${cards}</div></div>
+    <div class="panel"><h2>${esc(t('decoded'))}</h2><table><tr><th>${esc(t('feature'))}</th><th>${esc(t('meaning'))}</th></tr>
+      ${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>`;
+}
+
+function showSize() {
+  last = showSize;
+  const v = ['d', 'D', 'B'].map((k) => parseFloat($(k).value.replace(',', '.')));
+  if (v.every(isNaN)) return void ($('out').innerHTML = `<div class="panel msg">${esc(t('needDim'))}</div>`);
+  const groups = new Map();
+  for (const e of DATA) {
+    if ((!isNaN(v[0]) && e.d !== v[0]) || (!isNaN(v[1]) && e.D !== v[1]) || (!isNaN(v[2]) && e.B !== v[2])) continue;
+    const k = `${e.type}|${e.sub}|${e.d}|${e.D}|${e.B}`;
+    if (!groups.has(k)) groups.set(k, { d: e.d, D: e.D, B: e.B, type: e.type, sub: e.sub });
+    const g = groups.get(k);
+    if (!(g[e.brand] || '').split(' / ').includes(e.base)) g[e.brand] = g[e.brand] ? g[e.brand] + ' / ' + e.base : e.base;
+  }
+  if (!groups.size) return void ($('out').innerHTML = `<div class="panel msg">${esc(t('noMatch'))}</div>`);
+  const body = [...groups.values()].map((g) => `<tr class="pick" data-type="${g.type}" data-sub="${g.sub}" data-base="${esc((g.SKF || g.NSK || g.NTN).split(' / ')[0])}">
+    <td>${esc(T[lang].types[g.type])}${g.sub ? ' ' + g.sub + '°' : ''}</td><td class="mono">${g.d} × ${g.D} × ${g.B}</td>${BRANDS.map((b) => `<td class="mono">${esc(g[b] || '—')}</td>`).join('')}</tr>`).join('');
+  $('out').innerHTML = `<div class="panel"><h2>${esc(t('results', { n: groups.size }))} · ${esc(t('click'))}</h2>
+    <table><tr><th>${esc(t('type'))}</th><th>d × D × B (mm)</th>${BRANDS.map((b) => `<th>${b}</th>`).join('')}</tr>${body}</table></div>`;
+}
+
+/* ---------- other bearing types: same size, listed designations ---------- */
+const OTHER = {
+  crb: /^((?:NUP|NU|NJ|NF|N)(?:10|22|23|2|3|4)\d{2})(.*)$/,
+  trb: /^(30[23]\d{2}|313\d{2}|32[0239]\d{2}|33[0-2]\d{2}|3[023]\d\/\d{2,3})(.*)$/,
+  srb: /^(213\d{2}|22[23]\d{2}|23[0-29]\d{2}|24[01]\d{2}|2[234]\d\/\d{3,4})(.*)$/,
+  thr: /^(51[1-4]\d{2})(.*)$/,
+  acbb: /^(7[0-4]\d{2}|79\d{2}|7[0239]\/\d{3,4})(.*)$/,
+  sabb: /^(1[23]\d{2}|2[23]\d{2})(?!\d)(.*)$/,
+};
+const angleOf = (sfx) => (/^AC|^A5/.test(sfx) ? 25 : /^A/.test(sfx) ? 30 : /^B/.test(sfx) ? 40 : /^C/.test(sfx) ? 15 : 30);
+const ringOf = (base) => (base.match(/^[A-Z]+/) || [''])[0];
+
+function parseOther(input) {
+  const s0 = input.toUpperCase().replace(/[\s*]/g, '');
+  const prefix = (s0.match(/^(HR|[A-Z0-9]{1,3}-)(?=\d)/) || [''])[0];
+  const s = s0.slice(prefix.length);
+  for (const type in OTHER) {
+    const m = s.match(OTHER[type]);
+    if (m && DATA.some((e) => e.type === type && e.base === m[1])) {
+      return { type, base: m[1], sfx: m[2], prefix, raw: s0, sub: type === 'acbb' ? String(angleOf(m[2].replace(/^[-\/]/, ''))) : '' };
+    }
+  }
+  return null;
+}
+
+function showOther(o) {
+  last = () => showOther(o);
+  const cands = DATA.filter((e) => e.type === o.type && e.base === o.base);
+  const ref = cands.find((e) => e.sub === o.sub) || cands[0];
+  setMax(o.type, ref, ref.sub);
+  const same = DATA.filter((e) => e.type === o.type && e.sub === ref.sub && e.d === ref.d && e.D === ref.D && e.B === ref.B
+    && (o.type !== 'crb' || ringOf(e.base) === ringOf(o.base)));
+  const cards = BRANDS.map((b) => {
+    let list = same.filter((e) => e.brand === b);
+    let ring = false;
+    if (!list.length && o.type === 'crb') { // table lists another ring type of this size
+      list = DATA.filter((e) => e.brand === b && e.type === 'crb' && e.d === ref.d && e.D === ref.D && e.B === ref.B);
+      ring = list.length > 0;
+    }
+    if (!list.length) return `<div class="card"><div class="brand">${b}</div><div class="desig">—</div><span class="badge warn">${esc(t('noSize'))}</span></div>`;
+    const names = [...new Set(list.flatMap((e) => e.variants))];
+    return `<div class="card"><div class="brand">${b}</div><div class="desig">${esc(names[0])}</div>
+      <span class="badge ${ring ? 'warn' : 'ok'}">${esc(t(ring ? 'otherRing' : 'sameSize'))}</span>
+      ${names.length > 1 ? `<div class="more">${esc(t('also'))}<br>${names.slice(1).map((n) => `<span class="mono">${esc(n)}</span>`).join('<br>')}</div>` : ''}
+      ${loadHtml(list[0])}
+      <div class="src">${esc(t('page', { p: list[0].page }))}</div></div>`;
+  }).join('');
+  $('out').innerHTML = `<div class="panel"><h2>${esc(T[lang].types[o.type])} · ${esc(t('size'))}: <span class="mono">${ref.d} × ${ref.D} × ${ref.B} mm</span>
+      ${ref.sub ? ` · ${esc(t('angle', { a: ref.sub }))}` : ''}</h2><div class="cards">${cards}</div>
+      <p class="msg" style="margin:12px 0 0;font-size:13px">${esc(t('otherNote'))}</p></div>`;
+}
+
+/* ---------- angular contact ball bearings: suffix translation ---------- */
+// [token, feature, value, brand hint] — longest first
+const AC_TOK = [
+  ['2RS1', 'seal', 'C', 'SKF'], ['2RZ', 'seal', 'N', 'SKF'], ['2RS', 'seal', 'C'], ['CNB', 'match', 'CB', 'NSK'], ['SU', 'match', 'U', 'NSK'],
+  ['EA', 'design', 1, 'NSK'], ['E', 'design', 1, 'SKF'],
+  ['CA', 'match', 'CA', 'SKF'], ['CB', 'match', 'CB', 'SKF'], ['CC', 'match', 'CC', 'SKF'], ['GA', 'match', 'GA', 'SKF'], ['GB', 'match', 'GB', 'SKF'], ['GC', 'match', 'GC', 'SKF'],
+  ['DB', 'arr', 'DB'], ['DF', 'arr', 'DF'], ['DT', 'arr', 'DT'],
+  ['T85', 'cage', 'P', 'NSK'], ['TYN', 'cage', 'P', 'NSK'], ['T7', 'cage', 'K', 'NSK'], ['T2', 'cage', 'P', 'NTN'], ['L1', 'cage', 'B', 'NTN'],
+  ['PH', 'cage', 'K', 'SKF'], ['MR', 'cage', 'B', 'NSK'], ['MA', 'cage', 'B'], ['MB', 'cage', 'B'], ['M', 'cage', 'B'],
+  ['P', 'cage', 'P', 'SKF'], ['Y', 'cage', 'Y', 'SKF'], ['J', 'cage', 'S', 'SKF'], ['F', 'cage', 'F', 'SKF'], ['W', 'cage', 'S', 'NSK'], ['G', 'match', 'U'],
+];
+function parseAc(o) {
+  const f = { angle: +o.sub || 30, design: 0, seal: '', match: '', cage: 'std', arr: '', other: [], hints: {} };
+  let r = (o.sfx || '').replace(/[\s\-\/.]/g, '');
+  const a = r.match(/^(AC|A5|A|B|C(?![ABC]))/);
+  if (a) r = r.slice(a[1].length);
+  let unk = '';
+  while (r) {
+    const tk = AC_TOK.find((x) => r.startsWith(x[0]));
+    if (!tk) { unk += r[0]; r = r.slice(1); continue; }
+    if (unk) { f.other.push(unk); unk = ''; }
+    if (!(tk[1] === 'match' && tk[2] === 'U' && f.match)) f[tk[1]] = tk[2];
+    if (tk[3]) f.hints[tk[3]] = (f.hints[tk[3]] || 0) + 1;
+    r = r.slice(tk[0].length);
+  }
+  if (unk) f.other.push(unk);
+  f.guess = Object.keys(f.hints).sort((x, y) => f.hints[y] - f.hints[x])[0] || '';
+  return f;
+}
+function encodeAc(brand, base, names, f) {
+  const notes = [];
+  const squash = (x) => x.replace(/\s/g, '');
+  const has = (code) => names.some((n) => squash(n) === squash(code));
+  let code = '', listed = false;
+  if (brand === 'SKF') {
+    const a = f.angle === 40 ? 'B' : f.angle === 25 ? 'AC' : null;
+    if (!a) return { code: '—', listed: false, notes: [t('acNoAngle', { a: f.angle })] };
+    const e = a === 'B' && names.some((n) => / BE/.test(n)) ? 'E' : '';
+    const seal = f.seal ? '-2RZ' : '';
+    if (f.seal === 'C') notes.push(t('acSeal'));
+    const m = f.match === 'U' ? 'CB' : f.match;
+    if (f.match === 'U') notes.push(t('acU'));
+    const head = base + ' ' + a + e + seal + m;
+    let cage = { P: 'P', B: 'M', S: 'J', Y: 'Y', K: 'PH', F: 'F' }[f.cage];
+    if (!cage) { const hit = names.find((n) => squash(n).startsWith(squash(head)) && /^(P|M|Y|J|PH|F)$/.test(squash(n).slice(squash(head).length))); cage = hit ? squash(hit).slice(squash(head).length) : 'P'; }
+    code = head + cage;
+    listed = has(code);
+  } else if (brand === 'NSK') {
+    const a = { 15: 'C', 25: 'A5', 30: 'A', 40: 'B' }[f.angle];
+    const hasEA = names.some((n) => /BEA/.test(n));
+    const ea = f.angle === 40 && hasEA && (f.design || f.cage === 'P' || !names.some((n) => / B( |$)/.test(n))) ? 'EA' : '';
+    let cage = { P: ea ? 'T85' : 'TYN', B: 'MR', S: 'W', Y: 'W', K: 'T7', F: '' }[f.cage];
+    if (cage === undefined) cage = ea ? 'T85' : names.some((n) => / W$/.test(n)) ? 'W' : '';
+    if (f.cage === 'Y' || f.cage === 'K' || f.cage === 'F') notes.push(t('acCageNear'));
+    let m = '';
+    if (f.match) { m = ' SU' + (f.match === 'CB' || f.match === 'U' ? ' CNB' : ''); if (f.match !== 'CB') notes.push(t('acMatch')); }
+    if (f.seal) notes.push(t('acSealNone'));
+    code = (base + ' ' + a + ea + ' ' + cage).trim() + m;
+    listed = has((base + a + ea + cage)) || (f.cage === 'std' && names.some((n) => squash(n).startsWith(base + a + ea)));
+  } else {
+    const a = { 15: 'C', 30: '', 40: 'B' }[f.angle];
+    if (a === undefined) return { code: '—', listed: false, notes: [t('acNoAngle', { a: f.angle })] };
+    const cage = { P: 'T2', B: 'L1' }[f.cage] || '';
+    if (f.cage === 'Y' || f.cage === 'K' || f.cage === 'F') notes.push(t('acCageNear'));
+    if (f.cage === 'P') notes.push(t('acNtnResin'));
+    const m = f.match ? 'G' : '';
+    if (f.match) notes.push(t('acMatch'));
+    if (f.seal) notes.push(t('acSealNone'));
+    code = base + a + cage + m;
+    listed = has(base + a) && !cage;
+  }
+  if (f.arr) code += (brand === 'NTN' ? '' : ' ') + f.arr;
+  if (f.cage !== 'std' && !listed) notes.push(t('nCage'));
+  for (const x of f.other) notes.push(t('nOther', { x }));
+  return { code, listed, notes };
+}
+let curMax = 0;
+const setMax = (type, ref, sub) => { curMax = Math.max(0, ...DATA.filter((e) => e.type === type && e.d === ref.d && e.D === ref.D && e.B === ref.B && (sub === undefined || e.sub === sub)).map((e) => e.C || 0)); };
+const loadHtml = (e) => (e && e.C ? `<div class="load">${esc(t('load', { c: e.C, c0: e.C0 }))}${e.C < curMax * 0.85 ? ` <span class="badge warn">${esc(t('lower', { n: Math.round((1 - e.C / curMax) * 100) }))}</span>` : ''}</div>` : '');
+function cardHtml(brand, r, names, page, e) {
+  const rest = names.filter((n) => n.replace(/\s/g, '') !== r.code.replace(/\s/g, ''));
+  return `<div class="card"><div class="brand">${brand}</div><div class="desig">${esc(r.code)}</div>
+    <span class="badge ${r.listed ? 'ok' : 'warn'}">${esc(t(r.listed ? 'listed' : 'notListed'))}</span>
+    ${r.notes.length ? `<ul class="notes">${r.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    ${rest.length ? `<div class="more">${esc(t('inCat'))}<br>${rest.map((n) => `<span class="mono">${esc(n)}</span>`).join('<br>')}</div>` : ''}
+    ${loadHtml(e)}
+    ${page ? `<div class="src">${esc(t('page', { p: page }))}</div>` : ''}</div>`;
+}
+function showAc(o) {
+  last = () => showAc(o);
+  const f = parseAc(o);
+  const ref = DATA.find((e) => e.type === 'acbb' && e.base === o.base && +e.sub === f.angle) || DATA.find((e) => e.type === 'acbb' && e.base === o.base);
+  setMax('acbb', ref, String(f.angle));
+  const cards = BRANDS.map((b) => {
+    const list = DATA.filter((e) => e.brand === b && e.type === 'acbb' && e.d === ref.d && e.D === ref.D && e.B === ref.B && +e.sub === f.angle);
+    const names = [...new Set(list.flatMap((e) => e.variants))];
+    const r = encodeAc(b, o.base, names, f);
+    if (!list.length) { r.listed = false; if (r.code !== '—') r.notes.unshift(t('acNotInTable', { a: f.angle })); }
+    return cardHtml(b, r, names, list[0] && list[0].page, list[0]);
+  }).join('');
+  const L = T[lang];
+  const rows = [[t('angleRow'), f.angle + '°'], [t('design'), L.yn[f.design ? 1 : 0]], [t('closure'), L.acSealName[f.seal]], [t('matchRow'), L.acMatchName[f.match]], [t('cage'), L.acCage[f.cage]], [t('arrRow'), L.acArr[f.arr]]];
+  if (f.other.length) rows.push([t('other'), f.other.join(', ')]);
+  $('out').innerHTML = `<div class="panel"><h2>${esc(L.types.acbb)} · ${esc(t('size'))}: <span class="mono">${ref.d} × ${ref.D} × ${ref.B} mm</span>
+      ${f.guess ? ` · ${esc(t('looks'))} ${f.guess}` : ''}</h2><div class="cards">${cards}</div></div>
+    <div class="panel"><h2>${esc(t('decoded'))}</h2><table><tr><th>${esc(t('feature'))}</th><th>${esc(t('meaning'))}</th></tr>
+      ${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>`;
+}
+
+/* ---------- tapered roller bearings: pick the listed number with the same contact angle ---------- */
+const TR_TOK = ['CL7C', 'CL7A', 'UTG', 'J2', 'E1', 'X', 'B', 'D', 'C', 'J', 'Q', 'U', 'R', 'A'];
+function parseTr(o) {
+  const f = { prefix: o.prefix || '', ang: 'N', tokens: [], other: [] };
+  let r = (o.sfx || '').replace(/[\s\-\/.]/g, '');
+  let unk = '';
+  while (r) {
+    const tk = TR_TOK.find((x) => r.startsWith(x));
+    if (!tk) { unk += r[0]; r = r.slice(1); continue; }
+    if (unk) { f.other.push(unk); unk = ''; }
+    if (tk === 'B' || tk === 'D') f.ang = 'S'; else if (tk === 'C') f.ang = 'M';
+    f.tokens.push(tk);
+    r = r.slice(tk.length);
+  }
+  if (unk) f.other.push(unk);
+  return f;
+}
+const trAngle = (brand, name, base) => {
+  const n = name.replace(/^(HR|4T-|ET-|E-|T-)\s*/, '');
+  if (/^313/.test(n)) return 'S'; // series 313 is the steep-angle series
+  const s = n.replace(/^\d+(\/\d+)?/, '').replace(/\s/g, '').replace(/^X/, '');
+  if (brand === 'SKF') return /^B/.test(s) ? 'S' : 'N';
+  return /^D/.test(s) ? 'S' : /^C/.test(s) ? 'M' : 'N';
+};
+function showTr(o) {
+  last = () => showTr(o);
+  const f = parseTr(o);
+  if (/^313/.test(o.base)) f.ang = 'S';
+  const ref = DATA.find((e) => e.type === 'trb' && e.base === o.base);
+  setMax('trb', ref);
+  const cards = BRANDS.map((b) => {
+    const list = DATA.filter((e) => e.brand === b && e.type === 'trb' && e.d === ref.d && e.D === ref.D && e.B === ref.B);
+    if (!list.length) return `<div class="card"><div class="brand">${b}</div><div class="desig">—</div><span class="badge warn">${esc(t('noSize'))}</span></div>`;
+    const names = [...new Set(list.flatMap((e) => e.variants))];
+    const hit = names.filter((n) => trAngle(b, n, o.base) === f.ang);
+    const r = hit.length ? { code: hit[0], listed: true, notes: [] } : { code: '—', listed: false, notes: [t('trNoAngle', { a: T[lang].trAng[f.ang] })] };
+    const src = list.find((e) => e.variants.includes(r.code)) || list[0];
+    return cardHtml(b, r, names, src.page, src);
+  }).join('');
+  const L = T[lang];
+  const rows = [[t('angleRow'), L.trAng[f.ang]]];
+  if (f.prefix) rows.push([f.prefix, L.trTok[f.prefix] || t('brandCode')]);
+  for (const k of f.tokens) rows.push([k, L.trTok[k] || t('brandCode')]);
+  if (f.other.length) rows.push([t('other'), f.other.join(', ')]);
+  $('out').innerHTML = `<div class="panel"><h2>${esc(L.types.trb)} · ${esc(t('size'))}: <span class="mono">${ref.d} × ${ref.D} × ${ref.B} mm</span></h2>
+      <div class="cards">${cards}</div><p class="msg" style="margin:12px 0 0;font-size:13px">${esc(t('trNote'))}</p></div>
+    <div class="panel"><h2>${esc(t('decoded'))}</h2><table><tr><th>${esc(t('feature'))}</th><th>${esc(t('meaning'))}</th></tr>
+      ${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>`;
+}
+/* ---------- cylindrical roller, spherical roller, self-aligning ball: pick the listed number with the same cage ---------- */
+// [token, feature, value] — longest first, per type
+const FT_COMMON = [['K30', 'bore', 'K30'], ['W33', 'groove', 1], ['C2', 'cr', 'C2'], ['C3', 'cr', 'C3'], ['C4', 'cr', 'C4'], ['C5', 'cr', 'C5'], ['CN', 'cr', 'CN']];
+const FT_TOK = {
+  crb: [['PHA', 'cage', 'K'], ['PH', 'cage', 'K'], ['PA', 'cage', 'P'], ['T7', 'cage', 'K'], ['T2', 'cage', 'P'], ['G1', 'cage', 'B'],
+    ['ML', 'cage', 'B'], ['MP', 'cage', 'B'], ['MH', 'cage', 'B'], ['MA', 'cage', 'B'], ['MB', 'cage', 'B'],
+    ['EC', 'design', 1], ['EA', 'design', 1], ['E', 'design', 1], ['M', 'cage', 'B'], ['P', 'cage', 'P'], ['J', 'cage', 'S'], ['W', 'cage', 'S'], ['T', 'cage', 'P'], ['K', 'bore', 'K']],
+  srb: [['VA405', 'other', 'VA405'], ['VA406', 'other', 'VA406'], ['ECCJ', 'cage', 'S', 1], ['CAM', 'cage', 'B'], ['CAC', 'cage', 'B'], ['ECA', 'cage', 'B', 1], ['EJA', 'cage', 'S', 1],
+    ['E4', 'groove', 1], ['D1', 'groove', 1], ['EA', 'cage', 'S', 1], ['EM', 'cage', 'B', 1], ['CA', 'cage', 'B'], ['CC', 'cage', 'S'], ['CD', 'cage', 'S'], ['CJ', 'cage', 'S'],
+    ['MA', 'cage', 'B'], ['JA', 'cage', 'S'], ['E', 'cage', 'S', 1], ['B', 'cage', 'B'], ['C', 'cage', 'S'], ['J', 'cage', 'S'], ['M', 'cage', 'B'], ['F', 'cage', 'F'], ['K', 'bore', 'K'], ['W', 'groove', 0]],
+  sabb: [['2RS1', 'seal', 1], ['2RS', 'seal', 1], ['TN9', 'cage', 'P'], ['E', 'design', 1], ['M', 'cage', 'B'], ['S', 'std', 1], ['K', 'bore', 'K']],
+};
+function parseFt(o) {
+  const f = { design: 0, cage: 'std', bore: '', groove: null, cr: 'CN', seal: 0, other: [] };
+  let r = (o.sfx || '').replace(/[\s\-\/.]/g, '');
+  const toks = [...FT_COMMON, ...FT_TOK[o.type]].sort((a, b) => b[0].length - a[0].length);
+  let unk = '';
+  while (r) {
+    const tk = toks.find((x) => r.startsWith(x[0]));
+    if (!tk) { unk += r[0]; r = r.slice(1); continue; }
+    if (unk) { f.other.push(unk); unk = ''; }
+    if (tk[1] === 'other') f.other.push(tk[2]); else f[tk[1]] = tk[2];
+    if (tk[3]) f.design = 1;
+    r = r.slice(tk[0].length);
+  }
+  if (unk) f.other.push(unk);
+  return f;
+}
+// cage class of a designation printed in a catalogue
+function cageOfListed(type, brand, name) {
+  let s = name.replace(/\s/g, '').replace(/^(NUP|NU|NJ|NF|N)?\d+(\/\d+)?/, '');
+  if (type === 'crb') {
+    s = s.replace(/^(EC|EA|E)/, '');
+    if (brand === 'SKF') return /^PH/.test(s) ? 'K' : /^P/.test(s) ? 'P' : /^J/.test(s) ? 'S' : /^M/.test(s) ? 'B' : 'std';
+    if (brand === 'NSK') return /^T7/.test(s) ? 'K' : /^T/.test(s) ? 'P' : /^W/.test(s) ? 'S' : 'B'; // NSK omits M
+    return /^G1/.test(s) ? 'B' : /^T2/.test(s) ? 'P' : 'std';
+  }
+  if (type === 'srb') {
+    if (brand === 'SKF') return /^(CA|ECA)/.test(s) ? 'B' : /^(CC|E|CJ)/.test(s) ? 'S' : 'std';
+    if (brand === 'NSK') return /^CA/.test(s) ? 'B' : 'S';
+    return /^(EM|B)/.test(s) ? 'B' : /^(EA|C)/.test(s) ? 'S' : 'std';
+  }
+  if (brand === 'SKF') return /TN9/.test(s) ? 'P' : /M$/.test(s) ? 'B' : 'S';
+  return 'std';
+}
+function encodeFt(type, brand, names, f, raw) {
+  // the catalogue prints NSK cylindrical numbers in two columns ("NU205E W"); the part number has no space
+  if (type === 'crb' && brand === 'NSK') names = names.map((n) => n.replace(/\s/g, ''));
+  const exact = names.find((n) => n.replace(/\s/g, '') === raw);
+  if (exact) return { code: exact, listed: true, notes: [] };
+  const notes = [];
+  const cls = names.map((n) => cageOfListed(type, brand, n));
+  let i = f.cage === 'std' ? 0 : cls.indexOf(f.cage);
+  let listed = true;
+  if (i < 0) {
+    i = cls.indexOf('std');
+    if (i >= 0) notes.push(t('ftStdCage')); else { i = 0; listed = false; notes.push(t('ftNoCage', { c: T[lang].acCage[f.cage] })); }
+  }
+  let code = names[i];
+  if (f.bore) {
+    const k = f.bore;
+    if (brand === 'SKF') code = /\//.test(code) ? code.replace('/', k + '/') : type === 'sabb' && /TN9|M$/.test(code) ? code.replace(/(TN9|M)$/, k + '$1') : code + k;
+    else if (brand === 'NSK') code = /E4$/.test(code) ? code.replace(/E4$/, k + 'E4') : code + (type === 'sabb' ? ' ' : '') + k;
+    else code = /(D1|W33)$/.test(code) ? code.replace(/(D1|W33)$/, k + '$1') : code + k;
+    notes.push(t('ftBore'));
+  }
+  if (f.cr !== 'CN') {
+    if (brand === 'SKF') code = /\/W33$/.test(code) ? code.replace('/W33', '/' + f.cr + 'W33') : /\//.test(code) ? code + ' ' + f.cr : code + '/' + f.cr;
+    else code += f.cr;
+    if (brand === 'SKF' && /\/VA/.test(code)) notes.push(t('ftVA'));
+  }
+  if (f.seal && !/2RS/.test(code)) notes.push(t('acSealNone'));
+  for (const x of f.other) notes.push(t('nOther', { x }));
+  return { code, listed, notes };
+}
+function showFt(o) {
+  last = () => showFt(o);
+  const f = parseFt(o);
+  const ref = DATA.find((e) => e.type === o.type && e.base === o.base);
+  setMax(o.type, ref);
+  const cards = BRANDS.map((b) => {
+    const all = DATA.filter((e) => e.brand === b && e.type === o.type && e.d === ref.d && e.D === ref.D && e.B === ref.B);
+    let list = o.type === 'crb' ? all.filter((e) => ringOf(e.base) === ringOf(o.base)) : all;
+    const ring = !list.length && all.length > 0;
+    if (ring) list = all;
+    if (!list.length) return `<div class="card"><div class="brand">${b}</div><div class="desig">—</div><span class="badge warn">${esc(t('noSize'))}</span></div>`;
+    const names = [...new Set(list.flatMap((e) => e.variants))];
+    const r = encodeFt(o.type, b, names, f, o.raw || '');
+    if (ring) { r.listed = false; r.notes.unshift(t('otherRing')); }
+    return cardHtml(b, r, names, list[0].page, list[0]);
+  }).join('');
+  const L = T[lang];
+  const rows = [[t('design'), L.yn[f.design ? 1 : 0]], [t('cage'), L.acCage[f.cage]], [t('boreRow'), L.ftBoreName[f.bore]], [t('clearance'), L.cr[f.cr]]];
+  if (o.type === 'srb') rows.splice(3, 0, [t('grooveRow'), f.groove === null ? L.ftGroove[2] : L.ftGroove[f.groove]]);
+  if (f.other.length) rows.push([t('other'), f.other.join(', ')]);
+  $('out').innerHTML = `<div class="panel"><h2>${esc(L.types[o.type])} · ${esc(t('size'))}: <span class="mono">${ref.d} × ${ref.D} × ${ref.B} mm</span></h2>
+      <div class="cards">${cards}</div><p class="msg" style="margin:12px 0 0;font-size:13px">${esc(t('ftNote'))}</p></div>
+    <div class="panel"><h2>${esc(t('decoded'))}</h2><table><tr><th>${esc(t('feature'))}</th><th>${esc(t('meaning'))}</th></tr>
+      ${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table></div>`;
+}
+
+const route = (o) => (o.type === 'acbb' ? showAc(o) : o.type === 'trb' ? showTr(o) : FT_TOK[o.type] ? showFt(o) : showOther(o));
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  $('lang').textContent = t('lang');
+  document.title = T.zh.title + ' Bearing Cross-Reference';
+  if (last) last();
+}
+
+$('fPart').addEventListener('submit', (ev) => { ev.preventDefault(); if ($('part').value.trim()) showPart($('part').value); });
+$('fSize').addEventListener('submit', (ev) => { ev.preventDefault(); showSize(); });
+$('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); });
+document.querySelectorAll('.eg a').forEach((a) => a.addEventListener('click', () => { $('part').value = a.textContent; showPart(a.textContent); }));
+$('out').addEventListener('click', (ev) => {
+  const tr = ev.target.closest('tr.pick');
+  if (tr) { $('part').value = tr.dataset.base; if (tr.dataset.type === 'dgbb') showPart(tr.dataset.base); else route({ type: tr.dataset.type, base: tr.dataset.base, sub: tr.dataset.sub, sfx: { 15: 'C', 25: 'AC', 30: 'A', 40: 'B' }[tr.dataset.sub] || '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+});
+applyLang();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
