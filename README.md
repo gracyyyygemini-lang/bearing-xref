@@ -8,13 +8,15 @@
 
 A small web tool that finds the same rolling bearing across brands. Different makers use different part numbers for the same product. This tool matches them by bore, outside diameter and width, and translates the suffix.
 
-Brands covered now: **SKF, NSK, NTN, Koyo (JTEKT), NACHI, Timken, ZKL, URB, TPI** (TPI: ball bearings only).
+Brands covered now (21): **SKF, NSK, NTN, Schaeffler FAG, Koyo (JTEKT), NACHI, Timken, NKE, ZKL, KINEX, URB, SLF, FLT, ISB, ZEN, Craft, LYC, C&U, NBC, TPI, NMB.**
 
 - SKF, NSK and NTN have hand-written suffix rules, so the tool builds their numbers.
-- For the other six brands the tool picks the closest number that the brand's own catalogue lists for that size. A row from those catalogues is kept only when its basic number, outside diameter and width agree with SKF, NSK or NTN. Load ratings are not shown for them yet.
-- Not included yet, because no official catalogue PDF could be downloaded: Schaeffler (FAG/INA), C&U, ZWZ, LYC, HRB, NTN-SNR, NKE, KBC, FBJ.
+- For the other 18 brands the tool picks the closest number that the brand's own catalogue lists for that size. A row from those catalogues is kept only when its basic number, outside diameter and width agree with SKF, NSK or NTN.
+- Load ratings for the 18 added brands are shown for deep groove ball bearings only.
+- Partial coverage: C&U (mostly spherical roller and some ball bearings), NMB (small ball bearings), TPI (ball bearings), FLT and NBC (smaller ranges).
+- Not included, because no official catalogue PDF with tables was found: ZWZ, HRB, KBC, FBJ, NTN-SNR, EZO, PEER (inch-first tapered catalogue gave no matches).
 
-Catalogue sources for the six added brands (official maker sites): jtekt.co.jp (CAT. BS004EN), nachiamerica.com (Ball & Roller Bearings), timken.com (product catalogues), zkl.cz (ZKL Rolling Bearings), urbgroup.com (general catalogue), tpibearings.co (Deep Groove Ball Bearings).
+Catalogue sources (official maker sites): schaeffler (HR 1), jtekt.co.jp (BS004EN), nachiamerica.com, timken.com, fersa.com (NKE general catalogue), zkl.cz, kinex.sk, urbgroup.com, slf-fraureuth.de, flt.krasnik.pl, isb-industries.com, zen.biz, craft-bearings.com, lycbearing.com, cubearing.com, nbcbearings.com, tpibearings.co, minebeamitsumi.com.
 
 ### What it does
 
@@ -83,7 +85,7 @@ The extractor prints a check report: entries per brand, sizes shared by brands, 
 
 ### Disclaimer
 
-SKF, NSK, NTN, Koyo, NACHI, Timken, ZKL, URB and TPI are trademarks of their owners. This project is not connected with or approved by any bearing maker. The dimension and load data come from the makers' published catalogues.
+All brand names are trademarks of their owners. This project is not connected with or approved by any bearing maker. The dimension and load data come from the makers' published catalogues.
 
 ---
 
@@ -91,13 +93,15 @@ SKF, NSK, NTN, Koyo, NACHI, Timken, ZKL, URB and TPI are trademarks of their own
 
 一个查轴承型号对照的小网页工具。同一种轴承，各家厂商的型号写法不同。这个工具按内径、外径、宽度把它们对应起来，并翻译后缀。
 
-目前包含的品牌：**SKF、NSK、NTN、Koyo（JTEKT）、NACHI、Timken、ZKL、URB、TPI**（TPI 只有球轴承）。
+目前包含的品牌（21 个）：**SKF、NSK、NTN、舍弗勒 FAG、Koyo（JTEKT）、NACHI、Timken、NKE、ZKL、KINEX、URB、SLF、FLT、ISB、ZEN、Craft、LYC 洛轴、C&U 人本、NBC、TPI、NMB。**
 
 - SKF、NSK、NTN 有手写的后缀规则，工具会生成它们的型号。
-- 其它六个品牌：工具从该品牌目录中这个尺寸列出的型号里挑最接近的。只有基础型号、外径、宽度都与 SKF、NSK 或 NTN 一致的行才会保留。这六个品牌暂时不显示额定载荷。
-- 暂未包含（没能下载到官方目录 PDF）：舍弗勒（FAG/INA）、C&U 人本、ZWZ 瓦轴、LYC 洛轴、HRB 哈轴、NTN-SNR、NKE、KBC、FBJ。
+- 其它 18 个品牌：工具从该品牌目录中这个尺寸列出的型号里挑最接近的。只有基础型号、外径、宽度都与 SKF、NSK 或 NTN 一致的行才会保留。
+- 新增 18 个品牌的额定载荷只在深沟球轴承上显示。
+- 覆盖不全：C&U（主要是调心滚子和部分球轴承）、NMB（小型球轴承）、TPI（球轴承）、FLT 和 NBC（范围较小）。
+- 未包含（没有找到带尺寸表的官方目录 PDF）：ZWZ 瓦轴、HRB 哈轴、KBC、FBJ、NTN-SNR、EZO、PEER。
 
-新增六个品牌的目录来源（厂商官网）：jtekt.co.jp（CAT. BS004EN）、nachiamerica.com、timken.com、zkl.cz、urbgroup.com、tpibearings.co。
+目录来源均为厂商官网，列表见上面英文部分。
 
 ### 功能
 
@@ -166,4 +170,4 @@ SKF, NSK, NTN, Koyo, NACHI, Timken, ZKL, URB and TPI are trademarks of their own
 
 ### 声明
 
-SKF、NSK、NTN、Koyo、NACHI、Timken、ZKL、URB、TPI 是各自所有者的商标。本项目与任何轴承厂商无关，也未经其认可。尺寸和载荷数据来自各厂商公开的产品目录。
+所有品牌名称均为各自所有者的商标。本项目与任何轴承厂商无关，也未经其认可。尺寸和载荷数据来自各厂商公开的产品目录。

@@ -299,7 +299,7 @@ for (const [key, e] of merged) { if (e.type === 'dgbb') continue; const v = vote
 // Usage: node extract.js <textDir> <out> [extraTextDir]   (files named <brand>[-part].txt)
 // A row is accepted only if its basic number is already known and the row shows the same outside
 // diameter and width, so no page ranges are needed and misread lines are dropped.
-const BRAND_NAMES = { fag: 'FAG', ina: 'INA', timken: 'Timken', nachi: 'NACHI', koyo: 'Koyo', jtekt: 'Koyo', zwz: 'ZWZ', lyc: 'LYC', hrb: 'HRB', snr: 'SNR', zkl: 'ZKL', kbc: 'KBC', urb: 'URB', fbj: 'FBJ', tpi: 'TPI', rhp: 'RHP' };
+const BRAND_NAMES = { cu: 'C&U', kinex: 'KINEX', craft: 'Craft', fag: 'FAG', ina: 'INA', timken: 'Timken', nachi: 'NACHI', koyo: 'Koyo', jtekt: 'Koyo', zwz: 'ZWZ', lyc: 'LYC', hrb: 'HRB', snr: 'SNR', zkl: 'ZKL', kbc: 'KBC', urb: 'URB', fbj: 'FBJ', tpi: 'TPI', rhp: 'RHP' };
 const extraDir = process.argv[4];
 if (extraDir && fs.existsSync(extraDir)) {
   const known = {}; // type|base -> [{d, D, B}]
@@ -307,14 +307,33 @@ if (extraDir && fs.existsSync(extraDir)) {
     const list = (known[e.type + '|' + e.base] = known[e.type + '|' + e.base] || []);
     if (!list.some((s) => s.D === e.D && s.B === e.B)) list.push({ d: e.d, D: e.D, B: e.B });
   }
+  // load ratings of the three core brands, used only to recognise the load columns of other catalogues
+  const refL = {};
+  for (const e of merged.values()) if (e.C && e.C0) (refL[e.type + '|' + e.d + '|' + e.D + '|' + e.B] = refL[e.type + '|' + e.d + '|' + e.D + '|' + e.B] || []).push([e.C, e.C0]);
+  const med = (a) => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const readLoads = (t, r, dims) => {
+    const c = [];
+    for (let a = 0; a < t.length; a++) {
+      const x = t[a].replace(',', '.');
+      if (/^\d+(\.\d+)?$/.test(x) && !dims.includes(+x)) c.push({ a, end: a, v: +x });
+      if (/^\d{1,3}$/.test(t[a]) && /^\d{3}$/.test(t[a + 1] || '')) c.push({ a, end: a + 1, v: +(t[a] + t[a + 1]) });
+    }
+    for (const sc of [1, 0.001]) for (const p of c) {
+      const C = p.v * sc;
+      if (C < r[0] * 0.6 || C > r[0] * 1.5) continue;
+      for (const q of c) { const C0 = q.v * sc; if (q.a === p.end + 1 && C0 >= r[1] * 0.6 && C0 <= r[1] * 1.5) return [round(C), round(C0)]; }
+    }
+    return null;
+  };
   const loose = (re) => new RegExp(re.source.replace('([A-Z].*)?$', '(?!\\d)(.*)$'));
   const XT = { dgbb: /^(6\d{1,3}\/\d+(?:\.\d+)?|16\d{3}|6\d{2,4})(?!\d)(.*)$/ };
   for (const ty of Object.keys(TYPES)) XT[ty] = loose(TYPES[ty].re);
   const cleanX = (x) => x.replace(/^\*/, '').replace(/^[A-Z0-9]{1,3}-(?=\d)/, '').replace(/^[A-Z]{1,2}(?=3[0-3]\d{3})/, '');
   const stats = {};
   for (const file of fs.readdirSync(extraDir).filter((f) => f.endsWith('.txt')).sort()) {
-    const brand = BRAND_NAMES[file.split(/[-.]/)[0]];
-    if (!brand) continue;
+    const pre = file.split(/[-.]/)[0];
+    if (/^(skf|nsk|ntn)$/.test(pre)) continue;
+    const brand = BRAND_NAMES[pre] || pre.toUpperCase();
     const pages = fs.readFileSync(path.join(extraDir, file), 'latin1').split('\f');
     pages.forEach((text, pi) => {
       for (const line of text.split('\n')) {
@@ -351,6 +370,8 @@ if (extraDir && fs.existsSync(extraDir)) {
             seen.add(key + raw);
             if (!merged.has(key)) merged.set(key, { brand, type, sub, base: m[1], d: hit.d, D: hit.D, B: hit.B, C: null, C0: null, variants: [], page: pi + 1, file });
             const e = merged.get(key);
+            const rl = refL[type + '|' + hit.d + '|' + hit.D + '|' + hit.B];
+            if (e.C == null && rl && type === 'dgbb') { const got = readLoads(t, [med(rl.map((x) => x[0])), med(rl.map((x) => x[1]))], [hit.d, hit.D, hit.B]); if (got) { e.C = got[0]; e.C0 = got[1]; } }
             for (const v of [raw, ...alts]) if (!e.variants.includes(v) && e.variants.length < 14) e.variants.push(v);
             stats[brand + ' ' + type] = (stats[brand + ' ' + type] || 0) + 1;
             break;

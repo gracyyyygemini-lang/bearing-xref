@@ -207,13 +207,13 @@ TOK.push(
   ['ZZE', 'cl', '2Z', 'NACHI'], ['ZE', 'cl', '1Z', 'NACHI'],
   ['ZZX', 'cl', '2Z', 'Koyo'], ['ZX', 'cl', '1Z', 'Koyo'], ['2ZU', 'cl', '2N', 'Koyo'], ['ZU', 'cl', '1N', 'Koyo'],
   ['2RU', 'cl', '2N', 'Koyo'], ['RU', 'cl', '1N', 'Koyo'], ['2RK', 'cl', '2C', 'Koyo'], ['RK', 'cl', '1C', 'Koyo'], ['2RD', 'cl', '2L', 'Koyo'], ['RD', 'cl', '1L', 'Koyo'],
-  ['2ZR', 'cl', '2Z'], ['ZR', 'cl', '1Z'], ['LLE', 'cl', '2C', 'NTN'], ['TNG', 'cage', 'P'], ['TN', 'cage', 'P'], ['P6', 'prec', 'P6'], ['P5', 'prec', 'P5'], ['P4', 'prec', 'P4'],
+  ['2ZR', 'cl', '2Z'], ['ZR', 'cl', '1Z'], ['2HRS', 'cl', '2C', 'FAG'], ['HRS', 'cl', '1C', 'FAG'], ['2BRS', 'cl', '2L', 'FAG'], ['BRS', 'cl', '1L', 'FAG'], ['2RS2', 'cl', '2C', 'NKE'], ['RS2', 'cl', '1C', 'NKE'], ['LLE', 'cl', '2C', 'NTN'], ['TNG', 'cage', 'P'], ['TN', 'cage', 'P'], ['P6', 'prec', 'P6'], ['P5', 'prec', 'P5'], ['P4', 'prec', 'P4'],
 );
 TOK.sort((a, b) => b[0].length - a[0].length);
 const BASE = /^(W?(?:6\d{1,3}\/\d+(?:\.\d+)?|16\d{3}|6\d{2,4}))(.*)$/;
 
 function parse(input) {
-  const s = input.toUpperCase().replace(/[\s*]/g, '').replace(',', '.');
+  const s = input.toUpperCase().replace(/[\s*]/g, '').replace(',', '.').replace(/^(W?\d+(?:\/\d+)?)-C(?=-|$)/, '$1'); // FAG "-C" = Generation C
   const m = s.match(BASE);
   if (!m) return null;
   const f = { base: m[1], cl: 'O', snap: '', cr: 'CN', cage: 'S', other: [], hints: {} };
@@ -317,6 +317,7 @@ function showPart(input) {
   if (!ref) return void ($('out').innerHTML = `<div class="panel msg">${esc(t('notFound', { b: f.base }))}</div>`);
   const same = DG.filter((x) => x.d === ref.d && x.D === ref.D && x.B === ref.B);
   const maxC = Math.max(0, ...same.map((x) => x.C || 0));
+  curMax = maxC;
   const cards = BRANDS.map((b) => {
     if (!CORE.has(b)) return xCardDg(b, same, f);
     const e = pick(same.filter((x) => x.brand === b), f);
@@ -672,13 +673,14 @@ function showFt(o) {
 /* ---------- extra brands: pick the best number from what the brand's catalogue lists ---------- */
 const CLR_SEP = { FAG: '-', INA: '-', 'C&U': '/', ZWZ: '/', LYC: '/', HRB: '/', NKE: '-', ZKL: ' ' };
 const addCr = (b, code, cr) => (cr === 'CN' || code.replace(/\s/g, '').includes(cr) ? code : code + (CLR_SEP[b] || '') + cr);
+const normX = (n) => n.replace(/\./g, '-').replace(/^(W?\d+(?:\/\d+)?)-C(?=-|$)/, '$1').replace(/^(\d+(?:\/\d+)?)E(?=$|[-\/ ]|N|2|Z|R)/, '$1');
 const namesOf = (list) => [...new Set(list.flatMap((e) => e.variants))];
 const noCard = (b) => (CORE.has(b) ? `<div class="card"><div class="brand">${b}</div><div class="desig">—</div><span class="badge warn">${esc(t('noSize'))}</span></div>` : '');
 function xCardDg(b, same, f) {
   const list = same.filter((e) => e.brand === b);
   if (!list.length) return '';
   const names = namesOf(list);
-  const cand = names.map((n) => ({ n, p: parse(n) })).filter((x) => x.p && x.p.cl === f.cl && x.p.snap === f.snap)
+  const cand = names.map((n) => ({ n, p: parse(normX(n)) })).filter((x) => x.p && x.p.cl === f.cl && x.p.snap === f.snap)
     .sort((x, y) => (x.p.cage !== f.cage) - (y.p.cage !== f.cage) || (x.p.cr !== f.cr) - (y.p.cr !== f.cr) || x.n.length - y.n.length);
   const r = cand.length ? { code: addCr(b, cand[0].n, f.cr), listed: true, notes: [] } : { code: '—', listed: false, notes: [t('xNoVariant')] };
   if (cand.length && cand[0].p.cage !== f.cage && f.cage !== 'S') r.notes.push(t('nCage'));
