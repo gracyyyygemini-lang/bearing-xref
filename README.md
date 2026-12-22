@@ -8,7 +8,13 @@
 
 A small web tool that finds the same rolling bearing across brands. Different makers use different part numbers for the same product. This tool matches them by bore, outside diameter and width, and translates the suffix.
 
-Brands covered now: **SKF, NSK, NTN**.
+Brands covered now: **SKF, NSK, NTN, Koyo (JTEKT), NACHI, Timken, ZKL, URB, TPI** (TPI: ball bearings only).
+
+- SKF, NSK and NTN have hand-written suffix rules, so the tool builds their numbers.
+- For the other six brands the tool picks the closest number that the brand's own catalogue lists for that size. A row from those catalogues is kept only when its basic number, outside diameter and width agree with SKF, NSK or NTN. Load ratings are not shown for them yet.
+- Not included yet, because no official catalogue PDF could be downloaded: Schaeffler (FAG/INA), C&U, ZWZ, LYC, HRB, NTN-SNR, NKE, KBC, FBJ.
+
+Catalogue sources for the six added brands (official maker sites): jtekt.co.jp (CAT. BS004EN), nachiamerica.com (Ball & Roller Bearings), timken.com (product catalogues), zkl.cz (ZKL Rolling Bearings), urbgroup.com (general catalogue), tpibearings.co (Deep Groove Ball Bearings).
 
 ### What it does
 
@@ -48,7 +54,7 @@ The data in `data.js` is extracted from the makers' catalogue PDFs. The PDFs are
 2. Run the extractor with Node.js:
 
    ```
-   node build/extract.js <folder-with-txt-files> data.js
+   node build/extract.js <folder-with-txt-files> data.js [folder-with-other-brands-txt]
    ```
 
 The extractor prints a check report: entries per brand, sizes shared by brands, basic numbers that come out with more than one size, and load ratings that differ a lot between brands. Page ranges in `build/extract.js` belong to the catalogue editions used here and must be changed for other editions.
@@ -77,7 +83,7 @@ The extractor prints a check report: entries per brand, sizes shared by brands, 
 
 ### Disclaimer
 
-SKF, NSK and NTN are trademarks of their owners. This project is not connected with or approved by any bearing maker. The dimension and load data come from the makers' published catalogues.
+SKF, NSK, NTN, Koyo, NACHI, Timken, ZKL, URB and TPI are trademarks of their owners. This project is not connected with or approved by any bearing maker. The dimension and load data come from the makers' published catalogues.
 
 ---
 
@@ -85,7 +91,13 @@ SKF, NSK and NTN are trademarks of their owners. This project is not connected w
 
 一个查轴承型号对照的小网页工具。同一种轴承，各家厂商的型号写法不同。这个工具按内径、外径、宽度把它们对应起来，并翻译后缀。
 
-目前包含的品牌：**SKF、NSK、NTN**。
+目前包含的品牌：**SKF、NSK、NTN、Koyo（JTEKT）、NACHI、Timken、ZKL、URB、TPI**（TPI 只有球轴承）。
+
+- SKF、NSK、NTN 有手写的后缀规则，工具会生成它们的型号。
+- 其它六个品牌：工具从该品牌目录中这个尺寸列出的型号里挑最接近的。只有基础型号、外径、宽度都与 SKF、NSK 或 NTN 一致的行才会保留。这六个品牌暂时不显示额定载荷。
+- 暂未包含（没能下载到官方目录 PDF）：舍弗勒（FAG/INA）、C&U 人本、ZWZ 瓦轴、LYC 洛轴、HRB 哈轴、NTN-SNR、NKE、KBC、FBJ。
+
+新增六个品牌的目录来源（厂商官网）：jtekt.co.jp（CAT. BS004EN）、nachiamerica.com、timken.com、zkl.cz、urbgroup.com、tpibearings.co。
 
 ### 功能
 
@@ -125,7 +137,7 @@ SKF, NSK and NTN are trademarks of their owners. This project is not connected w
 2. 用 Node.js 运行提取脚本：
 
    ```
-   node build/extract.js <放 txt 文件的文件夹> data.js
+   node build/extract.js <放 txt 文件的文件夹> data.js [其它品牌 txt 的文件夹]
    ```
 
 脚本会打印一份检查报告：每个品牌的条目数、各品牌共有的尺寸数、同一基本型号出现多个尺寸的情况、各品牌载荷相差很大的尺寸。`build/extract.js` 里的页码范围对应这里用的目录版本，换版本时要修改。
@@ -154,4 +166,4 @@ SKF, NSK and NTN are trademarks of their owners. This project is not connected w
 
 ### 声明
 
-SKF、NSK、NTN 是各自所有者的商标。本项目与任何轴承厂商无关，也未经其认可。尺寸和载荷数据来自各厂商公开的产品目录。
+SKF、NSK、NTN、Koyo、NACHI、Timken、ZKL、URB、TPI 是各自所有者的商标。本项目与任何轴承厂商无关，也未经其认可。尺寸和载荷数据来自各厂商公开的产品目录。

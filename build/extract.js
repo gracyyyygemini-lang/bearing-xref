@@ -295,10 +295,76 @@ for (const r of rows) {
 const votes = {};
 for (const e of merged.values()) { if (e.type === 'dgbb') continue; const v = (votes[e.type + e.base] = votes[e.type + e.base] || {}); const k = e.D + 'x' + e.B; v[k] = (v[k] || 0) + 1; }
 for (const [key, e] of merged) { if (e.type === 'dgbb') continue; const v = votes[e.type + e.base]; const best = Object.keys(v).sort((x, y) => v[y] - v[x])[0]; if (e.D + 'x' + e.B !== best) merged.delete(key); }
+// ---------- extra brands: any catalogue text, checked against the size table built above ----------
+// Usage: node extract.js <textDir> <out> [extraTextDir]   (files named <brand>[-part].txt)
+// A row is accepted only if its basic number is already known and the row shows the same outside
+// diameter and width, so no page ranges are needed and misread lines are dropped.
+const BRAND_NAMES = { fag: 'FAG', ina: 'INA', timken: 'Timken', nachi: 'NACHI', koyo: 'Koyo', jtekt: 'Koyo', zwz: 'ZWZ', lyc: 'LYC', hrb: 'HRB', snr: 'SNR', zkl: 'ZKL', kbc: 'KBC', urb: 'URB', fbj: 'FBJ', tpi: 'TPI', rhp: 'RHP' };
+const extraDir = process.argv[4];
+if (extraDir && fs.existsSync(extraDir)) {
+  const known = {}; // type|base -> [{d, D, B}]
+  for (const e of merged.values()) {
+    const list = (known[e.type + '|' + e.base] = known[e.type + '|' + e.base] || []);
+    if (!list.some((s) => s.D === e.D && s.B === e.B)) list.push({ d: e.d, D: e.D, B: e.B });
+  }
+  const loose = (re) => new RegExp(re.source.replace('([A-Z].*)?$', '(?!\\d)(.*)$'));
+  const XT = { dgbb: /^(6\d{1,3}\/\d+(?:\.\d+)?|16\d{3}|6\d{2,4})(?!\d)(.*)$/ };
+  for (const ty of Object.keys(TYPES)) XT[ty] = loose(TYPES[ty].re);
+  const cleanX = (x) => x.replace(/^\*/, '').replace(/^[A-Z0-9]{1,3}-(?=\d)/, '').replace(/^[A-Z]{1,2}(?=3[0-3]\d{3})/, '');
+  const stats = {};
+  for (const file of fs.readdirSync(extraDir).filter((f) => f.endsWith('.txt')).sort()) {
+    const brand = BRAND_NAMES[file.split(/[-.]/)[0]];
+    if (!brand) continue;
+    const pages = fs.readFileSync(path.join(extraDir, file), 'latin1').split('\f');
+    pages.forEach((text, pi) => {
+      for (const line of text.split('\n')) {
+        let t = line.trim().split(/\s+/);
+        if (t.length < 3) continue;
+        const j = [];
+        for (let k = 0; k < t.length; k++) { if (/^(NUP|NU|NJ|NF|N)$/.test(t[k]) && /^\d{3,4}/.test(t[k + 1] || '')) { j.push(t[k] + t[k + 1]); k++; } else j.push(t[k]); }
+        t = j;
+        const nums = t.map((x) => num(x.replace(/^(\d+)[.,]0+$/, '$1')));
+        const seen = new Set();
+        for (let k = 0; k < t.length; k++) {
+          for (const type of Object.keys(XT)) {
+            const m = cleanX(t[k]).match(XT[type]);
+            if (!m) continue;
+            const sizes = known[type + '|' + m[1]];
+            if (!sizes) continue;
+            const hit = sizes.find((s) => nums.some((v, a) => a !== k && v === s.D && nums.slice(a + 1, a + 3).some((w, b) => a + 1 + b !== k && w === s.B)));
+            if (!hit) continue;
+            let raw = t[k].replace(/^\*+|\*+$/g, '');
+            if (brand === 'Timken' && type === 'trb') raw = raw.replace(/^[XY](AA)?(?=\d)/, ''); // cone / cup numbers -> assembly number
+            let sfx = m[2] || '';
+            // suffix codes printed in their own columns after the number
+            const extra = [];
+            for (let q = k + 1; q < Math.min(k + 7, t.length); q++) {
+              const x = t[q].replace(/\*+$/, '');
+              if (!/^-?\d?[A-Z][A-Z0-9]{0,5}$/.test(x) || /\d{3}/.test(x) || (type === 'trb' && /^\d[A-Z]{2}$/.test(x)) || /^(HJ|H|AH|AHX|OH|SP|DB|DF|DT|NU|NJ|NUP|N|NF)\d*$/.test(x)) break;
+              extra.push(x);
+            }
+            const alts = [];
+            if (type === 'dgbb') { for (const x of extra) alts.push(raw + (/^\d/.test(x) ? '-' : '') + x); } // each column is its own version
+            else if (extra.length) { raw += ' ' + extra.slice(0, 2).join(' '); if (!sfx) sfx = extra[0]; }
+            const sub = type === 'acbb' ? String(angleOf(sfx.replace(/^[-\/]/, ''))) : '';
+            const key = brand + '|' + type + '|' + sub + '|' + m[1] + '|' + hit.D + '|' + hit.B;
+            seen.add(key + raw);
+            if (!merged.has(key)) merged.set(key, { brand, type, sub, base: m[1], d: hit.d, D: hit.D, B: hit.B, C: null, C0: null, variants: [], page: pi + 1, file });
+            const e = merged.get(key);
+            for (const v of [raw, ...alts]) if (!e.variants.includes(v) && e.variants.length < 14) e.variants.push(v);
+            stats[brand + ' ' + type] = (stats[brand + ' ' + type] || 0) + 1;
+            break;
+          }
+        }
+      }
+    });
+  }
+  console.log('extra brands (rows accepted):', JSON.stringify(stats));
+}
 const out = [...merged.values()].sort((a, b) => a.d - b.d || a.D - b.D || a.B - b.B);
 if (outFile.endsWith('.js')) {
   const packed = out.map((e) => [e.brand, e.base, e.d, e.D, e.B, e.variants, e.page, e.C, e.C0, e.type, e.sub]);
-  fs.writeFileSync(outFile, '// Generated by build/extract.js from the SKF, NSK and NTN catalogues. Do not edit by hand.\nwindow.BEARINGS=' + JSON.stringify(packed) + ';\n');
+  fs.writeFileSync(outFile, '// Generated by build/extract.js from the catalogues of each maker. Do not edit by hand.\nwindow.BEARINGS=' + JSON.stringify(packed) + ';\n');
 } else fs.writeFileSync(outFile, JSON.stringify(out));
 
 // Report per type
